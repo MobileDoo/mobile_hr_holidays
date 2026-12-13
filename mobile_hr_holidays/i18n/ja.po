@@ -43,3 +43,38 @@ msgstr "承認待ちの休暇"
 #, python-format
 msgid "On leave today"
 msgstr "本日休暇中"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "Approve"
+msgstr "承認"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "%(type)s: %(left)s days left after this request"
+msgstr "%(type)s: この申請後の残り %(left)s日"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "%(type)s: %(left)s hours left after this request"
+msgstr "%(type)s: この申請後の残り %(left)s時間"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "Also off in %(dept)s: %(names)s"
+msgstr "%(dept)sで同時に休暇: %(names)s"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "No one else in %(dept)s is off on these days"
+msgstr "%(dept)sでこの期間に休暇の人はいません"
