@@ -43,3 +43,38 @@ msgstr "Congés à approuver"
 #, python-format
 msgid "On leave today"
 msgstr "En congé aujourd'hui"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "Approve"
+msgstr "Approuver"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "%(type)s: %(left)s days left after this request"
+msgstr "%(type)s : il reste %(left)s jours après cette demande"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "%(type)s: %(left)s hours left after this request"
+msgstr "%(type)s : il reste %(left)s heures après cette demande"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "Also off in %(dept)s: %(names)s"
+msgstr "Aussi absents dans %(dept)s : %(names)s"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "No one else in %(dept)s is off on these days"
+msgstr "Personne d'autre dans %(dept)s n'est absent ces jours-là"
