@@ -22,6 +22,7 @@ class MobileTimeoffService(models.AbstractModel):
     _mobile_feature = 'timeoff'
     _mobile_create_capability = 'request'
     _mobile_scope_capabilities = {'mine': 'request', 'to_approve': 'approve', 'team': 'team'}
+    _mobile_approve_buttons = ('action_approve', 'action_validate')
     # Missing ones (other Odoo versions) are skipped.
     _mobile_core_field_names = [
         'employee_id',
@@ -88,6 +89,61 @@ class MobileTimeoffService(models.AbstractModel):
         return spec
 
     @api.model
+    def _mobile_review_notes(self, leave):
+        """For the approver of a waiting request: the balance left for that type, and who else in the department is
+        off on those days (the two questions asked before saying yes)."""
+        notes = super()._mobile_review_notes(leave)
+        # Name, user and department as the directory shows them. An approver who is not an HR officer may not read
+        # hr.employee itself: on Odoo 19 the department comes from the employee's version (contract data), and
+        # reading it raised an access error that kept the head of a team from opening the request at all.
+        employee = leave.employee_id.sudo()
+        if leave.state not in ('confirm', 'validate1') or not employee or employee.user_id == self.env.user:
+            return notes
+        type_field = 'work_entry_type_id' if 'work_entry_type_id' in leave._fields else 'holiday_status_id'
+        leave_type = leave[type_field]
+        try:
+            with self.env.cr.savepoint():
+                data = self.env[leave_type._name].with_context(
+                    employee_id=employee.id, allowed_company_ids=self.env.companies.ids,
+                ).get_allocation_data_request()
+                info = next((i for _n, i, required, type_id in data if type_id == leave_type.id and required == 'yes'), None)
+                if info:
+                    left = float_round(info.get('virtual_remaining_leaves', 0), precision_digits=2)
+                    hours = info.get('request_unit') == 'hour'
+                    args = {'left': '%g' % left, 'type': leave_type.name}
+                    text = (_('%(type)s: %(left)s hours left after this request', **args) if hours
+                            else _('%(type)s: %(left)s days left after this request', **args))
+                    notes.append({'icon': 'scale-balance', 'text': text, 'tone': 'warn' if left < 0 else 'neutral'})
+        except Exception:  # a balance that cannot be computed must not hide the request
+            _logger.exception('mobile_hr_holidays: no balance for leave %s', leave.id)
+        if employee.department_id and leave.date_from and leave.date_to:
+            # The requests the approver may read (record rules apply); the department stored on the request itself.
+            others = self.env['hr.leave'].search([
+                ('id', '!=', leave.id), ('employee_id', '!=', employee.id),
+                ('department_id', '=', employee.department_id.id),
+                ('state', 'in', ('confirm', 'validate1', 'validate')),
+                ('date_from', '<', leave.date_to), ('date_to', '>', leave.date_from),
+            ])
+            names = others.sudo().mapped('employee_id.name')
+            if names:
+                shown = ', '.join(names[:3]) + (' +%d' % (len(names) - 3) if len(names) > 3 else '')
+                notes.append({'icon': 'account-group-outline', 'tone': 'warn',
+                              'text': _('Also off in %(dept)s: %(names)s', dept=employee.department_id.name, names=shown)})
+            else:
+                notes.append({'icon': 'account-group-outline', 'tone': 'good',
+                              'text': _('No one else in %(dept)s is off on these days', dept=employee.department_id.name)})
+        return notes
+
+    @api.model
+    def _mobile_buttons(self, record, buttons):
+        """The final approval is "Validate" in Odoo's time off form; the list says "To approve" and the other approval
+        button says "Approve": on a phone the same step carries one name."""
+        for button in buttons:
+            if button.get('name') == 'action_validate':
+                button['label'] = _('Approve')
+        return super()._mobile_buttons(record, buttons)
+
+    @api.model
     def _mobile_new_context(self):
         employee = self.env.user.employee_id
         return {'default_employee_id': employee.id} if employee else {}
@@ -107,6 +163,7 @@ class MobileTimeoffService(models.AbstractModel):
         if scope == 'team':
             if not employee:
                 return [('id', '=', 0)]
+            employee = employee.sudo()  # own department and manager, not readable on hr.employee without HR rights (19)
             domain = [('state', 'in', ['confirm', 'validate1', 'validate'])]
             if employee.department_id:
                 domain.append(('employee_id.department_id', '=', employee.department_id.id))

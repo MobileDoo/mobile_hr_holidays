@@ -43,3 +43,38 @@ msgstr "승인 대기 휴가"
 #, python-format
 msgid "On leave today"
 msgstr "오늘 휴가"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "Approve"
+msgstr "승인"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "%(type)s: %(left)s days left after this request"
+msgstr "%(type)s: 이 신청 후 %(left)s일 남음"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "%(type)s: %(left)s hours left after this request"
+msgstr "%(type)s: 이 신청 후 %(left)s시간 남음"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "Also off in %(dept)s: %(names)s"
+msgstr "%(dept)s에서 함께 휴가: %(names)s"
+
+#. module: mobile_hr_holidays
+#. odoo-python
+#: code:addons/mobile_hr_holidays/models/mobile_timeoff_service.py:0
+#, python-format
+msgid "No one else in %(dept)s is off on these days"
+msgstr "이 기간에 %(dept)s의 다른 휴가자는 없습니다"
