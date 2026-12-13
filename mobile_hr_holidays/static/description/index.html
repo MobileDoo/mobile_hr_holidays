@@ -1,0 +1,44 @@
+<section class="container" style="max-width:960px;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
+<div style="text-align:center;margin:24px 0">
+<img src="banner.png" alt="Mobile Time Off" style="max-width:100%;border-radius:12px"/>
+</div>
+<p class="lead">Time Off API for the MobileDoo app, with hooks for customer extensions.</p>
+<p>Odoo 18 addon of <a href="https://github.com/MobileDoo" target="_blank">MobileDoo</a> (<code>mobile_hr_holidays</code>).</p>
+<h3 style="color:#4f46e5;margin-top:32px">Overview</h3>
+<p>Time Off in the MobileDoo app: request leave, see balances, and approve or refuse requests, all through the <em>real</em> <code>hr.leave</code> form and buttons so company rules, custom fields and approval flows apply unchanged.</p>
+<h3 style="color:#4f46e5;margin-top:32px">Features</h3>
+<ul><li><strong>Dashboard</strong> with balances per leave type (allocations included), upcoming leave and the number of requests waiting for the user.</li><li><strong>Requests</strong>: create, edit and submit through the server-computed form (<code>hr.leave</code> form view with its <code>onchange</code>, constraints and customer extensions).</li><li><strong>Approvals</strong> by officers and managers (scope <code>to_approve</code>), using Odoo's own buttons (approve, validate, refuse) and the generic wizard support when Odoo asks for a reason.</li><li><strong>Team view</strong> of colleagues' leave.</li><li><strong>Push</strong>: the employee is told when a request is approved or refused; approvers are notified through the activity push of the core.</li><li>Cards for the management overview: <code>timeoff_to_approve</code> and <code>timeoff_today</code> (who is away today).</li><li>Live updates: the dashboard version includes allocations, because balances depend on them.</li></ul>
+<h3 style="color:#4f46e5;margin-top:32px">Requirements</h3>
+<table class="table table-sm table-bordered" style="font-size:14px"><tbody><tr><td>Odoo</td><td>18.0 (Community or Enterprise)</td></tr><tr><td>Odoo modules</td><td><code>hr_holidays</code></td></tr><tr><td>MobileDoo addons</td><td><a href="https://github.com/MobileDoo/mobile_connector/tree/18.0" target="_blank"><code>mobile_connector</code></a> (same branch)</td></tr><tr><td>Client</td><td>the <a href="https://github.com/MobileDoo" target="_blank">MobileDoo</a> app for Android and iPhone</td></tr></tbody></table>
+<p>This branch targets <strong>Odoo 18</strong> only; use the branch of your Odoo version.</p>
+<h3 style="color:#4f46e5;margin-top:32px">Installation</h3>
+<pre style="background:#f6f8fa;padding:12px;border-radius:6px;font-size:13px;overflow:auto"><code>git clone --branch 18.0 https://github.com/MobileDoo/mobile_hr_holidays.git
+git clone --branch 18.0 https://github.com/MobileDoo/mobile_connector.git
+# add the cloned folders to addons_path in odoo.conf, then:
+odoo -d &lt;database&gt; -i mobile_hr_holidays --stop-after-init</code></pre>
+<p>The addon is the <code>mobile_hr_holidays/</code> folder at the root of the repository, so the repository folder itself can go on <code>addons_path</code>.</p>
+<p><code>auto_install</code> is set: Odoo installs <code>mobile_hr_holidays</code> by itself as soon as all its dependencies are installed, so putting the folders on <code>addons_path</code> and updating the Apps list is enough.</p>
+<p>To upgrade after pulling a newer version: <code>odoo -d &lt;database&gt; -u mobile_hr_holidays --stop-after-init</code>.</p>
+<h3 style="color:#4f46e5;margin-top:32px">How it works</h3>
+<table class="table table-sm table-bordered" style="font-size:14px"><thead><tr><th>Piece</th><th>Technical detail</th></tr></thead><tbody><tr><td>Record service</td><td><code>timeoff</code> on <code>hr.leave</code>, scopes <code>mine</code> (needs <code>request</code>), <code>to_approve</code> (<code>approve</code>), <code>team</code> (<code>team</code>)</td></tr><tr><td>Endpoint</td><td><code>POST /mobile/api/v1/timeoff/dashboard</code> returns <code>{employee, balances, upcoming, to_approve_count, is_officer, is_approver, today, state_selection, version}</code></td></tr><tr><td>Change key</td><td><code>timeoff.dashboard</code></td></tr><tr><td>Services</td><td><code>mobile.timeoff.service</code> (<code>_mobile_spec</code>, <code>_mobile_domain</code>, <code>_mobile_on_state_change</code>, <code>_mobile_dashboard</code>)</td></tr><tr><td>Extended models</td><td><code>hr.leave</code> (mobile hooks), <code>mobile.api</code>, <code>mobile.dashboard.service</code>, <code>mobile.record.service</code></td></tr></tbody></table>
+<h4 style="margin-top:20px">Capabilities</h4>
+<table class="table table-sm table-bordered" style="font-size:14px"><thead><tr><th>Capability</th><th>Granted when</th></tr></thead><tbody><tr><td><code>request</code></td><td>the user has a linked employee and may create <code>hr.leave</code></td></tr><tr><td><code>approve</code></td><td>member of <code>hr_holidays.group_hr_holidays_responsible</code> or <code>hr_holidays.group_hr_holidays_user</code>; also unlocks the management overview</td></tr><tr><td><code>team</code></td><td>the user has a linked employee</td></tr></tbody></table>
+<p>Nothing is bypassed: every read and write goes through the ORM as the signed-in user, with Odoo's access rights and record rules.</p>
+<h3 style="color:#4f46e5;margin-top:32px">Security</h3>
+<p>No groups or ACLs are added. A user without read access to <code>hr.leave</code> has no <code>timeoff</code> feature at all, and the routes answer <code>403 feature_denied</code>.</p>
+<h3 style="color:#4f46e5;margin-top:32px">Extending</h3>
+<p>The addon is built as the reference for customer extensions: add a field to <code>hr.leave</code> and list it in <code>_mobile_extra_fields</code>, then control its visibility with the form view's own <code>invisible</code> / <code>readonly</code> / <code>required</code> expressions. New states, buttons and approval steps added to the form header appear in the app automatically.</p>
+<pre style="background:#f6f8fa;padding:12px;border-radius:6px;font-size:13px;overflow:auto"><code>class MobileTimeoffService(models.AbstractModel):
+    _inherit = 'mobile.timeoff.service'
+
+    @api.model
+    def _mobile_extra_fields(self):
+        return super()._mobile_extra_fields() + [{'name': 'handover_user_id', 'sequence': 10}]</code></pre>
+<p>To change who sees what in a list (for example a custom approval step), override <code>_mobile_domain(scope, params)</code>.</p>
+<h3 style="color:#4f46e5;margin-top:32px">The MobileDoo app</h3>
+<p>This addon is the Odoo 18 side of <strong>MobileDoo</strong>, a native app for Android and iPhone that connects to your own Odoo
+server (Community or Enterprise). Install <code>mobile_connector</code> and the addons of the features you use, then open the app and enter
+your server address.</p>
+<p>Website and help: <a href="https://mobiledoo.pages.dev/" target="_blank">https://mobiledoo.pages.dev/</a> · Source code:
+<a href="https://github.com/MobileDoo/mobile_hr_holidays/tree/18.0" target="_blank">github.com/MobileDoo/mobile_hr_holidays</a></p>
+</section>
