@@ -71,6 +71,9 @@ class MobileTimeoffService(models.AbstractModel):
                              precision_digits=2)
         word = 'hours' if hours else 'days'
         translations = code_translations.get_python_translations('hr_holidays', self.env.lang or 'en_US')
+        # "1 day", not "1 days": the singular when the language has it (otherwise Odoo's plural word, as before).
+        if amount == 1 and (word[:-1] in translations or not self.env.lang or self.env.lang.startswith('en')):
+            word = word[:-1]
         return '%g %s' % (amount, translations.get(word, word))
 
     @api.model
